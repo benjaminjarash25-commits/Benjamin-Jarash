@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<title>LIFE OS 2027</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{color-scheme:dark;--bg:#101116;--panel:#191b23;--panel2:#222530;--line:#303440;--muted:#a0a5b2;--white:#f5f6fa;--green:#65d39b;--blue:#80adff;--gold:#f1c46c;--red:#ff8585}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px 18px 14px;background:linear-gradient(145deg,#1b2030,#111318);border-bottom:1px solid var(--line)}
+.kicker{font-size:11px;letter-spacing:2px;color:var(--green);font-weight:700}.brand{font-size:27px;font-weight:850;letter-spacing:.5px;margin:5px 0}.sub{color:var(--muted);font-size:12px}
+main{max-width:760px;margin:auto;padding:14px 14px 90px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:14px}.stat,.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:13px}.stat b{display:block;font-size:22px}.stat span{font-size:11px;color:var(--muted)}
+.progress{height:7px;background:#303440;border-radius:9px;overflow:hidden;margin:9px 0 15px}.progress i{display:block;height:100%;background:var(--green);width:0}
+nav{display:flex;gap:7px;overflow:auto;padding:4px 0 13px;position:sticky;top:0;background:var(--bg);z-index:5}
+nav button{white-space:nowrap;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:9px 12px;border-radius:10px;font-weight:650}
+nav button.active{background:#264b3b;color:#d8ffea;border-color:#39795a}
+h2{font-size:19px;margin:8px 0 4px}.muted{color:var(--muted);font-size:12px}.row{display:flex;align-items:center;gap:8px}.between{justify-content:space-between}
+.item{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item input[type=checkbox]{width:19px;height:19px;accent-color:var(--green)}.item .habit{flex:1}.done{text-decoration:line-through;color:#858b98}
+button,.btn{cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--panel2);color:var(--white);font-weight:600}
+.primary{background:#246747;border-color:#347d59}.danger{color:#ffaaaa}.small{padding:6px 8px;font-size:12px}
+input,textarea,select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:#11141b;color:var(--white);font:inherit;margin:5px 0 10px}
+textarea{min-height:95px;resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field label{font-size:12px;color:var(--muted)}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}.entry{padding:11px;border-radius:12px;background:var(--panel2);margin:8px 0;border:1px solid var(--line)}.entry p{white-space:pre-wrap;margin:7px 0}
+.hidden{display:none!important}.notice{font-size:12px;color:var(--muted);line-height:1.5}.pill{font-size:11px;color:var(--green)}
+footer{position:fixed;bottom:0;left:0;right:0;background:#111318ee;border-top:1px solid var(--line);padding:10px 14px;text-align:center;font-size:11px;color:var(--muted);backdrop-filter:blur(10px)}
+@media(min-width:650px){main{padding-top:20px}.stats{gap:12px}}
+</style>
+</head>
+<body>
+<header><div class="kicker">PERSONAL COMMAND CENTRE</div><div class="brand">LIFE OS 2027</div><div class="sub">DISCIPLINE · GROWTH · CONSISTENCY <span id="todayLabel"></span></div></header>
+<main>
+<section class="stats">
+ <div class="stat"><b id="statPercent">0%</b><span>Today's habits</span></div>
+ <div class="stat"><b id="statDone">0/0</b><span>Completed</span></div>
+ <div class="stat"><b id="statDays">0</b><span>Tracked days in 2027</span></div>
+</section>
+<div class="progress"><i id="progressBar"></i></div>
+<nav id="nav"></nav>
+<section id="content"></section>
+</main>
+<footer>Saved on this device · Export backups regularly</footer>
+<script>
+const YEAR=2027, KEY='lifeos-2027-v1';
+const defaults=['Wake up at 6 AM','Social media under 2 hours','No porn','Cold bath','Study for 2 hours','Read a book','Learn one new industry concept','Prayers','Drink 3 litres of water','No smoking'];
+const tabs=[['daily','Daily'],['gym','Gym'],['finance','Finance'],['learning','Learning'],['career','Career'],['goals','Goals'],['journal','Journal'],['backup','Backup']];
+let state=load(), active='daily';
+function fresh(){return {habits:defaults,days:{},gym:[],finance:[],learning:[],career:[],goals:'Become financially stable\\nImprove mechanical knowledge\\nBuild a peaceful career',journal:[]}}
+function load(){try{return {...fresh(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return fresh()}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));renderStats()}
+function iso(d=new Date()){if(d.getFullYear()!==YEAR)return YEAR+'-01-01';return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function validDate(d){return d.startsWith('2027-')}
+function dayData(d){if(!state.days[d])state.days[d]={checks:{}};return state.days[d]}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function el(id){return document.getElementById(id)}
+function renderStats(){let d=iso(), checks=state.days[d]?.checks||{}, done=state.habits.filter((_,i)=>checks[i]).length;el('statPercent').textContent=(state.habits.length?Math.round(done/state.habits.length*100):0)+'%';el('statDone').textContent=done+'/'+state.habits.length;el('progressBar').style.width=(state.habits.length?done/state.habits.length*100:0)+'%';el('statDays').textContent=Object.keys(state.days).filter(validDate).length}
+function setTab(t){active=t;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));render()}
+function field(label,id,value='',type='text',placeholder=''){return `<div class="field"><label>${label}</label><input id="${id}" type="${type}" value="${esc(value)}" placeholder="${esc(placeholder)}"></div>`}
+function area(label,id,value='',placeholder=''){return `<div class="field"><label>${label}</label><textarea id="${id}" placeholder="${esc(placeholder)}">${esc(value)}</textarea></div>`}
+function listEntries(arr,type){return arr.slice().reverse().map((x,i)=>`<div class="entry"><div class="row between"><span class="pill">${esc(x.date||'')}</span><button class="small danger" onclick="deleteEntry('${type}',${arr.length-1-i})">Delete</button></div><p>${esc(x.text||x.detail||'')}</p>${x.extra?`<div class="muted">${esc(x.extra)}</div>`:''}</div>`).join('')||'<p class="muted">No records yet.</p>'}
+function render(){
+ let d=iso();el('todayLabel').textContent=' · '+d;
+ el('nav').innerHTML=tabs.map(([k,v])=>`<button data-tab="${k}" class="${active===k?'active':''}" onclick="setTab('${k}')">${v}</button>`).join('');
+ let c='';
+ if(active==='daily'){
+  let checks=dayData(d).checks;
+  c=`<div class="row between"><div><h2>Today's habits</h2><div class="muted">Edit your habit list any time.</div></div><input style="max-width:145px" type="date" value="${d}" min="2027-01-01" max="2027-12-31" onchange="showDay(this.value)"></div>
+  <div class="card" id="habitList">${state.habits.map((h,i)=>`<div class="item"><input type="checkbox" ${checks[i]?'checked':''} onchange="toggleHabit(${i},this.checked)"><span class="habit ${checks[i]?'done':''}">${esc(h)}</span><button class="small" onclick="editHabit(${i})">Edit</button><button class="small danger" onclick="removeHabit(${i})">×</button></div>`).join('')||'<p class="muted">No habits yet. Add one below.</p>'}</div>
+  <div class="actions"><button class="primary" onclick="addHabit()">+ Add habit</button><button onclick="resetToday()">Reset today's checks</button></div>
+  <div class="notice">Each date has its own checklist. Changing a habit name updates the list label; past completion records remain attached to that habit position.</div>`;
+ } else if(active==='gym'){
+  c=`<h2>Gym tracker</h2><div class="muted">Log workouts and track body weight.</div><div class="card">
+  ${field('Date','gDate',d,'date')}${field('Workout / muscle group','gGroup','','text','Upper body, lower body, cardio...')}
+  ${field('Exercise','gExercise','','text','Chest press, squat, row...')}
+  <div class="grid">${field('Sets','gSets','3','number')}${field('Reps','gReps','12','number')}${field('Weight (kg)','gWeight','','number')}${field('Body weight (kg)','gBody','','number')}</div>
+  ${area('Notes','gNotes','','Form, energy, progress...')}<button class="primary" onclick="addGym()">Save workout</button></div><h2>Workout history</h2>${listEntries(state.gym,'gym')}`;
+ } else if(active==='finance'){
+  c=`<h2>Finance tracker</h2><div class="muted">Record income, expenses and savings in INR.</div><div class="card">${field('Date','fDate',d,'date')}<div class="grid">${field('Income (₹)','fIncome','0','number')}${field('Expenses (₹)','fExpense','0','number')}${field('Savings / investments (₹)','fSaving','0','number')}</div>${field('Category / note','fNote','','text','Salary, food, SIP, RD...')}<button class="primary" onclick="addFinance()">Save finance record</button></div>
+  <div class="card"><h3>All-time totals</h3><div id="financeTotals"></div></div><h2>Records</h2>${listEntries(state.finance,'finance')}`;
+ } else if(active==='learning'){
+  c=`<h2>Learning tracker</h2><div class="card">${field('Date','lDate',d,'date')}${field('Topic','lTopic','','text','Hydraulics, bearings, PLC...')}${field('Study time (minutes)','lTime','60','number')}${area('What did you learn?','lNotes','','Key points and questions...')}<button class="primary" onclick="addLearning()">Save learning</button></div><h2>Learning history</h2>${listEntries(state.learning,'learning')}`;
+ } else if(active==='career'){
+  c=`<h2>Career journal</h2><div class="card">${field('Date','cDate',d,'date')}${field('Area / equipment','cArea','','text','RHF, roll table, hydraulic system...')}${area('Observation / achievement','cText','','What happened, what you learned, action taken...')}<button class="primary" onclick="addCareer()">Save career record</button></div><h2>Career history</h2>${listEntries(state.career,'career')}`;
+ } else if(active==='goals'){
+  c=`<h2>Goals & milestones</h2><div class="card">${area('My goals (one per line)','goalText',state.goals,'Add your goals...')}<button class="primary" onclick="state.goals=el('goalText').value;save();alert('Goals saved')">Save goals</button></div>`;
+ } else if(active==='journal'){
+  c=`<h2>Personal journal</h2><div class="card">${field('Date','jDate',d,'date')}${area('Your reflection','jText','','What went well? What was difficult? What will you improve tomorrow?')}<button class="primary" onclick="addJournal()">Save journal entry</button></div><h2>Journal history</h2>${listEntries(state.journal,'journal')}`;
+ } else {
+  c=`<h2>Backup & restore</h2><div class="card"><p>All records are saved in this browser on this device. Export a backup regularly, especially before changing phones or clearing browser data.</p><div class="actions"><button class="primary" onclick="exportData()">Download backup</button><button onclick="el('importFile').click()">Import backup</button><input id="importFile" type="file" accept="application/json" class="hidden" onchange="importData(event)"></div><p class="notice">For a permanent home-screen app, this folder must be hosted on an HTTPS website. See README for setup steps. Browser storage is local to this device and is not cloud sync.</p></div>`;
+ }
+ el('content').innerHTML=c;
+ if(active==='finance')renderFinanceTotals();
+}
+function showDay(d){if(!validDate(d)){alert('Choose a date in 2027');return}let inp=document.querySelector('#content input[type=date]'); if(inp)inp.value=d;let checks=state.days[d]?.checks||{};let list=el('habitList');if(list){list.innerHTML=state.habits.map((h,i)=>`<div class="item"><input type="checkbox" ${checks[i]?'checked':''} onchange="toggleHabit(${i},this.checked,'${d}')"><span class="habit ${checks[i]?'done':''}">${esc(h)}</span><button class="small" onclick="editHabit(${i})">Edit</button><button class="small danger" onclick="removeHabit(${i})">×</button></div>`).join('');}}
+function toggleHabit(i,v,d=iso()){dayData(d).checks[i]=v;save();if(d===iso())renderStats();let item=document.querySelectorAll('#habitList .item')[i];if(item)item.querySelector('.habit').classList.toggle('done',v)}
+function addHabit(){let h=prompt('Enter a new habit');if(h&&h.trim()){state.habits.push(h.trim());save();render()}}
+function editHabit(i){let h=prompt('Edit habit',state.habits[i]);if(h===null)return;if(!h.trim()){alert('Habit cannot be empty. Use × to delete it.');return}state.habits[i]=h.trim();save();render()}
+function removeHabit(i){if(!confirm('Delete this habit from your list?'))return;state.habits.splice(i,1);Object.values(state.days).forEach(x=>{let n={};Object.keys(x.checks||{}).forEach(k=>{let z=+k;if(z<i)n[z]=x.checks[k];else if(z>i)n[z-1]=x.checks[k]});x.checks=n});save();render()}
+function resetToday(){if(confirm('Clear today’s habit checks?')){dayData(iso()).checks={};save();render()}}
+function get(id){return el(id)?.value||''}
+function addGym(){let date=get('gDate');if(!validDate(date))return alert('Choose a 2027 date');state.gym.push({date,text:`${get('gGroup')} · ${get('gExercise')}`,extra:`${get('gSets')} sets × ${get('gReps')} reps · ${get('gWeight')} kg · Body weight ${get('gBody')} kg. ${get('gNotes')}`});save();render()}
+function addFinance(){let date=get('fDate');if(!validDate(date))return alert('Choose a 2027 date');state.finance.push({date,text:get('fNote')||'Finance record',extra:`Income ₹${get('fIncome')||0} · Expenses ₹${get('fExpense')||0} · Savings ₹${get('fSaving')||0}`,income:+get('fIncome')||0,expense:+get('fExpense')||0,saving:+get('fSaving')||0});save();render()}
+function renderFinanceTotals(){let t=state.finance.reduce((a,x)=>({i:a.i+(x.income||0),e:a.e+(x.expense||0),s:a.s+(x.saving||0)}),{i:0,e:0,s:0});el('financeTotals').innerHTML=`<p>Income: <b>₹${t.i.toLocaleString('en-IN')}</b></p><p>Expenses: <b>₹${t.e.toLocaleString('en-IN')}</b></p><p>Savings: <b>₹${t.s.toLocaleString('en-IN')}</b></p><p>Remaining: <b>₹${(t.i-t.e-t.s).toLocaleString('en-IN')}</b></p>`}
+function addLearning(){let date=get('lDate');if(!validDate(date))return alert('Choose a 2027 date');state.learning.push({date,text:get('lTopic'),extra:`${get('lTime')} minutes · ${get('lNotes')}`});save();render()}
+function addCareer(){let date=get('cDate');if(!validDate(date))return alert('Choose a 2027 date');state.career.push({date,text:get('cArea'),extra:get('cText')});save();render()}
+function addJournal(){let date=get('jDate');if(!validDate(date))return alert('Choose a 2027 date');state.journal.push({date,text:get('jText')});save();render()}
+function deleteEntry(type,i){if(!confirm('Delete this record?'))return;state[type].splice(i,1);save();render()}
+function exportData(){let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='life-os-2027-backup.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.habits||!x.days)throw Error();state={...fresh(),...x};save();render();alert('Backup restored')}catch(err){alert('That backup file is not valid')}};r.readAsText(f)}
+render();renderStats();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
