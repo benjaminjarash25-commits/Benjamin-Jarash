@@ -1,4 +1,4 @@
-# LIFE OS 2027 — Android home-screen app
+# LEVEL UP — Android home-screen app
 
 ## What it does
 - Daily habit checklist with editable, addable and deletable habits.
@@ -22,7 +22,7 @@ An easy option is GitHub Pages:
 5. Wait for GitHub Pages to publish the site. It will provide an HTTPS URL.
 6. Open that URL in Chrome on your Android phone.
 7. Tap Chrome menu ⋮ → **Install app** or **Add to Home screen**.
-8. Open LIFE OS from the new home-screen icon.
+8. Open LEVEL UP from the new home-screen icon.
 
 ## Files
 - `index.html`: app and interface
@@ -32,3 +32,6 @@ An easy option is GitHub Pages:
 
 ## Year
 The app is set up for calendar year 2027. Habit records and logs validate dates within 2027.
+
+
+Branding update: LEVEL UP app name and supplied Toji-inspired artwork are used for the PWA icons. The existing localStorage key `lifeos-2027-v1` is intentionally unchanged so existing browser data remains readable. Export a backup before replacing hosted files.

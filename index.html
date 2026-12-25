@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111318">
-<title>LIFE OS 2027</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>LEVEL UP</title>
 <link rel="manifest" href="manifest.json">
 <style>
 :root{color-scheme:dark;--bg:#101116;--panel:#191b23;--panel2:#222530;--line:#303440;--muted:#a0a5b2;--white:#f5f6fa;--green:#65d39b;--blue:#80adff;--gold:#f1c46c;--red:#ff8585}
@@ -30,7 +32,7 @@ footer{position:fixed;bottom:0;left:0;right:0;background:#111318ee;border-top:1p
 </style>
 </head>
 <body>
-<header><div class="kicker">PERSONAL COMMAND CENTRE</div><div class="brand">LIFE OS 2027</div><div class="sub">DISCIPLINE · GROWTH · CONSISTENCY <span id="todayLabel"></span></div></header>
+<header><div class="kicker">PERSONAL COMMAND CENTRE</div><div class="brand">LEVEL UP</div><div class="sub">DISCIPLINE · GROWTH · CONSISTENCY <span id="todayLabel"></span></div></header>
 <main>
 <section class="stats">
  <div class="stat"><b id="statPercent">0%</b><span>Today's habits</span></div>
@@ -71,7 +73,7 @@ function render(){
   <div class="actions"><button class="primary" onclick="addHabit()">+ Add habit</button><button onclick="resetToday()">Reset today's checks</button></div>
   <div class="notice">Each date has its own checklist. Changing a habit name updates the list label; past completion records remain attached to that habit position.</div>`;
  } else if(active==='gym'){
-  c=`<h2>Gym performance</h2><div class="muted">Log each exercise. Compare with your previous session and use sensible progressive overload.</div><div class="card">
+  c=`<h2>Weekly workout plan</h2><div class="muted">Monday is your gym-closed rest day. Sunday is now a training day.</div>${workoutSchedule()}<h2>Gym performance</h2><div class="muted">Log each exercise. Compare with your previous session and use sensible progressive overload.</div><div class="card">
   ${field('Date','gDate',d,'date')}
   <div class="grid"><div class="field"><label>Muscle group</label><select id="gGroup"><option>Chest</option><option>Back</option><option>Shoulders</option><option>Biceps</option><option>Triceps</option><option>Legs</option><option>Abs</option><option>Cardio</option><option>Full body</option></select></div>${field('Exercise','gExercise','','text','Bench press, lat pulldown...')}</div>
   <div class="grid">${field('Sets','gSets','3','number')}${field('Reps per set','gReps','10','number')}${field('Weight (kg)','gWeight','0','number')}</div>
@@ -124,6 +126,19 @@ function exportData(){let blob=new Blob([JSON.stringify(state,null,2)],{type:'ap
 function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.habits||!x.days)throw Error();state={...fresh(),...x};save();render();alert('Backup restored')}catch(err){alert('That backup file is not valid')}};r.readAsText(f)}
 
 function monthOf(x){return (x.date||'').slice(0,7)}
+function workoutSchedule(){
+ const plan=[
+  ['Monday','Rest / Gym closed','Recovery, easy walking and mobility.'],
+  ['Tuesday','Back + Biceps','Lat pulldown · Seated row · One-arm row · Biceps curl · Hammer curl'],
+  ['Wednesday','Shoulders + Abs','Shoulder press · Lateral raise · Rear-delt fly · Plank · Crunches'],
+  ['Thursday','Legs (moderate)','Leg press · Leg curl · Leg extension · Calf raises'],
+  ['Friday','Chest + Back','Incline press · Cable fly · Lat pulldown · Seated row'],
+  ['Saturday','Arms + Core','Biceps curl · Triceps pushdown · Hammer curl · Overhead extension · Leg raises'],
+  ['Sunday','Chest + Triceps','Bench press · Incline dumbbell press · Chest fly · Triceps pushdown · Overhead extension']
+ ];
+ const today=new Date().toLocaleDateString('en-US',{weekday:'long'});
+ return `<div class="card">${plan.map(([day,focus,ex])=>`<div class="item" style="display:block"><div class="row between"><b>${day}</b><span class="pill">${focus}</span></div><div class="muted">${ex}</div></div>`).join('')}<p class="notice">Train with controlled technique. Keep 1–3 reps in reserve on most sets; stop if you feel sharp pain. Increase weight only after completing the target reps with good form.</p></div>`;
+}
 function gymProgress(){if(!state.gym.length)return '<p class="muted">Log at least two sessions of the same exercise to compare.</p>';let latest=state.gym[state.gym.length-1],prev=[...state.gym].slice(0,-1).reverse().find(x=>x.exercise?.toLowerCase()===latest.exercise?.toLowerCase());if(!prev)return '<p class="muted">No earlier session for your latest exercise yet.</p>';let a=prev.weight||0,b=latest.weight||0,ra=prev.reps||0,rb=latest.reps||0;let msg=b>a?'Load increased. Check that form and full range of motion stayed consistent.':b===a&&rb>ra?'Reps increased at the same load. That is progress.':b===a&&rb===ra?'Performance maintained. Repeat with clean technique before increasing.':'Load or reps decreased. Recover, review technique and avoid forcing an increase.';return `<p><b>${esc(latest.exercise)}</b></p><p>Previous: ${prev.weight} kg × ${prev.reps} reps · Latest: ${latest.weight} kg × ${latest.reps} reps</p><p>${esc(msg)}</p>`}
 function addBook(){let title=get('bTitle').trim(),total=+get('bTotal')||0,read=+get('bRead')||0;if(!title||total<1||read<0||read>total)return alert('Enter a title and valid page counts');let old=state.books.findIndex(x=>x.title.toLowerCase()===title.toLowerCase());let book={title,author:get('bAuthor'),total,read,status:get('bStatus'),notes:get('bNotes'),updated:iso(),date:old>=0?state.books[old].date:iso()};if(old>=0)state.books[old]=book;else state.books.push(book);save();render()}
 function booksView(){return state.books.map((b,i)=>`<div class="entry"><div class="row between"><b>${esc(b.title)}</b><span class="pill">${Math.round((b.read/Math.max(1,b.total))*100)}%</span></div><div class="muted">${esc(b.author)} · ${b.read}/${b.total} pages · ${esc(b.status)}</div><div class="progress"><i style="width:${Math.min(100,b.read/Math.max(1,b.total)*100)}%"></i></div><p>${esc(b.notes||'No notes yet.')}</p><button class="small danger" onclick="deleteEntry('books',${i})">Delete</button></div>`).join('')||'<p class="muted">No books added yet.</p>'}
